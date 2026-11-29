@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   build:
-    uses: reqstool/.github/.github/workflows/common-build-docs.yml@ea3dbab0d008dc916896835d211f9238d0a4b113 # 1.3.2
+    uses: reqstool/.github/.github/workflows/common-build-docs.yml@3d2671c97c556612f05119e538351e2d4292686b # 1.3.3
