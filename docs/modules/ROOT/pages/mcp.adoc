@@ -1,5 +1,6 @@
 // Copyright © LFV
 = MCP Server
+:page-aliases: 0.4.7@ROOT:mcp.adoc
 :toc: left
 :toclevels: 3
 

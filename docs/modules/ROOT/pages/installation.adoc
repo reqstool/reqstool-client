@@ -1,4 +1,5 @@
 = Installation
+:page-aliases: 0.4.7@ROOT:installation.adoc
 
 == Prerequisites
 

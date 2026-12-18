@@ -2,7 +2,7 @@
 
 name: reqstool-client
 title: Reqstool Client
-version: 0.4.7
+version: ~
 
 nav:
   - modules/ROOT/nav.adoc

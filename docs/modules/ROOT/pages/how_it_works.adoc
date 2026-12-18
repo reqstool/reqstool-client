@@ -1,4 +1,5 @@
 = How it Works
+:page-aliases: 0.4.7@ROOT:how_it_works.adoc
 
 This page covers the internal architecture of the reqstool client. For general concepts like annotations, parsing, and validation, see xref:reqstool::concepts.adoc[Concepts]. For detailed architectural decisions, see the link:https://github.com/reqstool/reqstool-client/blob/main/docs/DESIGN.md[DESIGN.md] in the repository.
 

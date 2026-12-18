@@ -1,5 +1,6 @@
 // Copyright © LFV
 = LSP Server
+:page-aliases: 0.4.7@ROOT:lsp.adoc
 :toc: left
 :toclevels: 3
 
