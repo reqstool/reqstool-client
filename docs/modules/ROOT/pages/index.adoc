@@ -1,4 +1,5 @@
 = reqstool Client
+:page-aliases: 0.4.7@ROOT:index.adoc
 
 The reqstool command line client is the core tool for managing requirements traceability. It reads requirements, annotations, and test results to generate reports and status checks.
 

@@ -1,4 +1,5 @@
 = Usage
+:page-aliases: 0.4.7@ROOT:usage.adoc
 
 [source,bash]
 ----
