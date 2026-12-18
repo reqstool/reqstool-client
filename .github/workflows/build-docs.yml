@@ -16,3 +16,5 @@ permissions:
 jobs:
   build:
     uses: reqstool/.github/.github/workflows/common-build-docs.yml@98291da0facf18c317b452b4eec524c0652b410e # 1.4.0
+    with:
+      site-check: true
