@@ -23,8 +23,9 @@ def _make_status(
     manual_missing=0,
     auto_na=False,
     manual_na=False,
+    automated_tests=None,
 ) -> RequirementStatus:
-    auto = TestStats(
+    auto = automated_tests or TestStats(
         total=3,
         passed=3 - auto_failed - auto_missing,
         failed=auto_failed,
@@ -428,3 +429,29 @@ def test_status_verbose_has_no_ansi_with_no_color(local_testdata_resources_rootd
     monkeypatch.setenv("FORCE_COLOR", "1")
     status = _verbose_status(local_testdata_resources_rootdir_w_path)
     assert "\x1b[3" not in status and "\x1b[9" not in status
+
+
+def test_status_verbose_subheader_aligns_with_wide_counts(monkeypatch):
+    import re
+    from types import SimpleNamespace
+
+    from reqstool.common.models.urn_id import UrnId
+
+    from reqstool.commands.status.status import _status_verbose
+    from reqstool.services.statistics_service import TotalStats
+
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    wide = TestStats(total=1000, passed=999, failed=1, skipped=0, missing=0)
+    req = UrnId(urn="ms-001", id="REQ_1")
+    service = SimpleNamespace(
+        total_statistics=TotalStats(total_requirements=1),
+        requirement_statistics={req: _make_status(automated_tests=wide)},
+    )
+    lines = _status_verbose(service).splitlines()
+    header = lines[next(i for i, line in enumerate(lines) if "Automated Tests" in line) + 1]
+    row = next(line for line in lines if "REQ_1" in line)
+    h_cell, r_cell = header.split("│")[3], row.split("│")[3]
+    h_ends = [m.end() for m in re.finditer(r"\S+", h_cell)]
+    r_ends = [m.end() for m in re.finditer(r"\S+", r_cell)]
+    assert len(h_ends) == 5
+    assert r_ends == h_ends
