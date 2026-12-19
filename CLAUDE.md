@@ -91,9 +91,8 @@ Custom Lark-based DSL for filter expressions in `requirements.yml` / `svcs.yml`.
 Each command calls `build_database()` then queries via `RequirementsRepository` and services:
 - `report` — Jinja2 template rendering (`common/jinja2.py`) → AsciiDoc or Markdown via `--format`
 - `report-asciidoc` — *deprecated*, use `report --format asciidoc` instead
-- `export` — JSON output with optional `--req-ids` / `--svc-ids` filters (replaces `generate-json`)
-- `generate-json` — *deprecated*, use `export --format json` instead
-- `status` — tabular summary, exit code = number of unmet requirements
+- `export` — JSON or SQLite output with optional `--req-ids` / `--svc-ids` filters (`generate-json` was removed)
+- `status` — verdict summary; exits 0 by default and 200 with `--check-all-reqs-met` when a requirement is incomplete
 
 ## Manual CLI Testing with reqstool-demo
 

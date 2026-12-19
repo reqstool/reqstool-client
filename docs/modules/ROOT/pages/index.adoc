@@ -1,22 +1,32 @@
-= reqstool Client
-:page-aliases: 0.4.7@ROOT:index.adoc
+= reqstool client
+:description: The reqstool command line client reads requirements, annotations and test results, and reports status, writes reports, exports data and serves it to editors and AI agents.
 
-The reqstool command line client is the core tool for managing requirements traceability. It reads requirements, annotations, and test results to generate reports and status checks.
+The reqstool client is the command line tool at the centre of reqstool. It reads your requirements, the annotations in your code and your test results. It then reports which requirements are done, writes reports, exports the data and serves it to editors and AI agents.
 
-== Features
+== Where it fits
 
-* **Status checks** -- verdict surface for developers and CI/CD: compact one-liner, per-requirement reason list, or full drill-down; exit code = unmet requirements
-* **Spec validation** -- check that every requirement has SVCs and every manual SVC has an MVR, without needing code or test results
-* **AsciiDoc reports** -- generate detailed reports for auditors and stakeholders
-* **Data export** -- full dataset as JSON or binary SQLite for custom tooling
+The annotation libraries and build plugins produce the input: xref:reqstool-java-annotations::index.adoc[Java annotations], xref:reqstool-python-decorators::index.adoc[Python decorators], xref:reqstool-typescript-tags::index.adoc[TypeScript tags], and the xref:reqstool-java-maven-plugin::index.adoc[Maven], xref:reqstool-java-gradle-plugin::index.adoc[Gradle] and xref:reqstool-python-hatch-plugin::index.adoc[Hatch] plugins. The client reads that input.
 
-== Quick links
+== What it does
 
-* xref:installation.adoc[Installation]
-* xref:usage.adoc[Usage reference]
+* *Status*: shows which requirements are complete and why the others are not. With `--check-all-reqs-met` it exits with 200 when a requirement is incomplete, so it can gate a pipeline.
+* *Validation*: checks that every requirement has an SVC and every manual SVC has an MVR, without code or test results.
+* *Reports*: writes AsciiDoc or Markdown reports for auditors and stakeholders.
+* *Export*: writes the full dataset as JSON or SQLite for custom tooling.
+* *MCP server*: gives AI agents the requirements, SVCs and status as xref:mcp.adoc[tools].
+* *LSP server*: gives editors hover information, completion and diagnostics. See xref:lsp.adoc[LSP server].
+* *Enrich*: adds the titles and descriptions of requirements, SVCs and MVRs to a document.
+
+== Prerequisites
+
+* Python 3.13 or later
+* pip or pipx
+
+== Next steps
+
+* xref:installation.adoc[Install the client]
+* xref:reqstool::getting-started.adoc[Getting started]
+* xref:usage.adoc[Usage]
+* xref:configuration.adoc[Configuration]
 * xref:reqstool::data.adoc[Data formats and sources]
 * xref:reqstool::concepts.adoc[Concepts]
-
-== License
-
-MIT License.
