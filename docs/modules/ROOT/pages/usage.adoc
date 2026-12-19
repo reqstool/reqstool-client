@@ -1,34 +1,193 @@
 = Usage
-:page-aliases: 0.4.7@ROOT:usage.adoc
+:description: Command reference for the reqstool client: locations, status, validate, report, export, enrich and exit codes.
+
+[source,text]
+----
+reqstool [-h] [-V] [--log LOG] {report,report-asciidoc,export,validate,status,enrich,lsp,mcp} ...
+----
+
+Use `-h` or `--help` after any command or location for its options.
+
+== Command structure
+
+Most commands take a location that says where the reqstool data is. Options go in two places:
+
+* Options of the command, such as `--format`, `--verbosity`, `--incomplete`, `--check-all-reqs-met`, `--strict` and `--no-filters`, go before the location.
+* Options of the location, such as `-p`, `-o`, `--req-ids`, `--svc-ids`, `--group-by` and `--sort-by`, go after it.
 
 [source,bash]
 ----
-reqstool [-h] {command: report,export,status,validate} {location: local,git,maven,pypi} ...
+reqstool status --verbosity compact --check-all-reqs-met local -p docs/reqstool -o status.txt
 ----
 
-Use `-h/--help` for more information about each command and location.
+reqstool stops with `unrecognized arguments` when an option is on the wrong side of the location.
 
-== Location types
+[[locations]]
+== Locations
 
-Each command accepts a location argument that specifies where the reqstool data resides:
+[cols="1,3"]
+|===
+| Location | Data source
 
-* `local` -- path on the local file system
-* `git` -- Git repository (URL, ref (branch, tag, or commit SHA), optional token)
-* `maven` -- Maven artifact (ZIP)
-* `pypi` -- PyPI package (tar.gz)
+| `local`
+| A path on the local file system
 
-*Example with git location:*
+| `git`
+| A Git repository
+
+| `maven`
+| A Maven artifact (ZIP) with the classifier `reqstool`
+
+| `npm`
+| An npm package (tarball)
+
+| `pypi`
+| A PyPI package (tar.gz)
+|===
+
+Every location also takes `-o`/`--output PATH` to write the result to a file instead of standard output. The examples below use `status`. The other commands take the same locations.
+
+=== local
+
 [source,bash]
 ----
-reqstool report git -u URL_TO_REPOSITORY.git -t ACCESS_TOKEN -p PATH_TO_DIR -r REF
+reqstool status local -p docs/reqstool
 ----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `-p`, `--path PATH`
+| A local directory with `requirements.yml`.
+
+| `--maven PATH`
+| A local Maven ZIP artifact (`.zip`).
+
+| `--npm PATH`
+| A local npm tarball (`.tgz`).
+
+| `--pypi PATH`
+| A local PyPI sdist (`.tar.gz`).
+|===
+
+Pass exactly one of the four options.
+
+=== git
+
+[source,bash]
+----
+reqstool status git -u https://github.com/reqstool/reqstool-demo -p docs/reqstool -r main
+----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `-u`, `--url URL`
+| The repository URL. Required.
+
+| `-p`, `--path PATH`
+| The directory in the repository with `requirements.yml`. Required.
+
+| `-r`, `--ref REF`
+| A branch, a tag or a commit SHA. Required.
+
+| `-t`, `--token TOKEN`
+| An authentication token. Omit it for a public repository.
+|===
+
+=== maven
+
+[source,bash]
+----
+reqstool status maven \
+    -u https://repo.maven.apache.org/maven2 \
+    --group_id com.example \
+    --artifact_id my-service \
+    --version 1.2.3 \
+    --classifier reqstool
+----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `-u`, `--url URL`
+| The Maven repository URL, for example `https://repo.maven.apache.org/maven2`.
+
+| `--group_id GROUP_ID`
+| The Maven group ID. Required.
+
+| `--artifact_id ARTIFACT_ID`
+| The Maven artifact ID. Required.
+
+| `--version VERSION`
+| The artifact version. Required.
+
+| `--classifier CLASSIFIER`
+| The Maven classifier. The artifact that the Maven and Gradle plugins build has the classifier `reqstool`.
+
+| `-t`, `--token TOKEN`
+| An authentication token.
+|===
+
+=== npm
+
+[source,bash]
+----
+reqstool status npm --package @my-org/my-service-reqstool --version 1.2.3
+----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `--package PACKAGE`
+| The package name, for example `@scope/package`. Required.
+
+| `--version VERSION`
+| The package version. Required.
+
+| `-u`, `--url URL`
+| An npm-compatible registry. The default is `https://registry.npmjs.org`.
+
+| `-t`, `--token TOKEN`
+| An authentication token.
+|===
+
+=== pypi
+
+[source,bash]
+----
+reqstool status pypi -u https://pypi.org/simple --package my-service-reqstool --version 1.2.3
+----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `--package PACKAGE`
+| The package name. Required.
+
+| `--version VERSION`
+| The package version. Required.
+
+| `-u`, `--url URL`
+| The package index, for example `https://pypi.org/simple`.
+
+| `-t`, `--token TOKEN`
+| An authentication token.
+|===
+
+The package must contain a source distribution (`.tar.gz`).
+
+TIP: Keep tokens out of your shell history. Use shell expansion, such as `-t "$GIT_TOKEN"`. In YAML files, use `${VAR}`. See <<env-var-interpolation>>.
 
 [[env-var-interpolation]]
 == Environment variable interpolation
 
-Reqstool expands environment variables in YAML input (`requirements.yml`, `svcs.yml`,
-`mvrs.yml`, `annotations.yml`, `reqstool_config.yml`) before parsing, using POSIX shell
-parameter expansion (the `envsubst` standard). Only the *braced* form is interpolated:
+reqstool expands environment variables in YAML input (`requirements.yml`, `software_verification_cases.yml`, `manual_verification_results.yml`, `annotations.yml` and `reqstool_config.yml`) before it parses the file. It uses POSIX shell parameter expansion (the `envsubst` standard). Only the braced form is interpolated:
 
 [cols="1,3"]
 |===
@@ -40,22 +199,17 @@ parameter expansion (the `envsubst` standard). Only the *braced* form is interpo
 | `${VAR:+alt}`       | Use `alt` when `VAR` is set.
 |===
 
-A bare `${VAR}` whose variable is unset and has no inline default is a *hard error* -- this
-keeps ingestion deterministic and surfaces misconfiguration in CI rather than silently
-producing empty values.
+A `${VAR}` whose variable is unset and has no default is an error. This surfaces a misconfiguration in CI instead of producing an empty value.
 
-The bare `$VAR` form (without braces) is intentionally *not* expanded, so the
-`# yaml-language-server: $schema=...` directive, regular expressions and other literal `$`
-characters are left untouched.
+The form without braces, `$VAR`, is not expanded. The `# yaml-language-server: $schema=...` line, regular expressions and other literal `$` characters stay as they are.
 
-This is the recommended way to keep imported artifact versions current -- pin the version to
-an environment variable and let a tool such as Renovate update it:
+Use this to keep the versions of imported artifacts current. Set the version in an environment variable and let a tool such as Renovate update it:
 
 [source,yaml]
 ----
 imports:
   maven:
-    - url: https://repo.maven.org
+    - url: https://repo.maven.apache.org/maven2
       group_id: com.example
       artifact_id: my-lib
       version: ${MY_LIB_VERSION}
@@ -64,22 +218,37 @@ imports:
 [[status]]
 == Command: status
 
-Verdict surface for developers and CI/CD: shows which requirements are met, why the unmet ones are failing, and exits with the number of unmet requirements (`exit 0` = all met).
+`status` shows which requirements are complete and why the others are not.
 
-*Usage:*
 [source,bash]
 ----
-reqstool status [--verbosity compact|normal|verbose|extra-verbose] [--incomplete] [--format console|json] \
-    local -p path_to_dir [--req-ids ID...] [--svc-ids ID...]
+reqstool status [--verbosity compact|normal|verbose|extra-verbose] [--incomplete] \
+    [--format console|json] [--check-all-reqs-met] [--with-post-tests PATH] \
+    local -p docs/reqstool [--req-ids ID...] [--svc-ids ID...]
 ----
 
-Options:
+[cols="1,3"]
+|===
+| Option | Description
 
-* `--verbosity` -- console detail level (default: `normal`); ignored for `--format json`
-* `--incomplete` -- show only incomplete requirements (console only)
-* `--format` -- `console` (default) or `json`
-* `--req-ids` / `--svc-ids` -- scope JSON output to specific IDs (must follow the location subcommand)
-* `--check-all-reqs-met` -- exit 1 unless every requirement is met
+| `--verbosity`
+| The console detail level: `compact`, `normal` (default), `verbose` or `extra-verbose`. Ignored for `--format json`.
+
+| `--incomplete`
+| Show only incomplete requirements. Console output only.
+
+| `--format`
+| `console` (default) or `json`.
+
+| `--check-all-reqs-met`
+| Exit with 200 when any requirement is incomplete. Without it, `status` exits with 0. See <<exit-codes>>.
+
+| `--with-post-tests PATH`
+| A JUnit XML file with post-build test results. Repeat the option for more files. SVCs with `phase: post-build` then count towards the verdict.
+
+| `--req-ids`, `--svc-ids`
+| Limit the JSON output to these IDs, for example `REQ_010` or `ms-001:REQ_010`. They have no effect on the console output. Place them after the location.
+|===
 
 === Verbosity levels
 
@@ -88,85 +257,92 @@ Options:
 | Level | Output
 
 | `compact`
-| Single line -- ideal for CI logs.
-`ms-001: 6 requirements · 1 complete · 5 incomplete · FAIL`
+| One line, for CI logs: `reqstool-demo: 6 requirements · 1 complete · 5 incomplete · FAIL`
 
-| `normal` *(default)*
-| Verdict list grouped COMPLETE first, then INCOMPLETE with one reason per line.
-Actionable failures appear nearest the prompt.
+| `normal` (default)
+| The complete requirements first, then the incomplete ones with one reason per line.
 
 | `verbose`
-| Per-requirement table (URN / ID / Implementation / Automated Tests / Manual Tests).
+| A table per requirement with the URN, ID, implementation, automated tests and manual tests.
 
 | `extra-verbose`
-| Verdict list with full drill-down per incomplete requirement: SVCs, individual test results (✓/✗), MVR pass/fail, and implementation annotations.
+| The `normal` list with, for each incomplete requirement, its SVCs, the individual test results (✓, ✗ or ~), the MVR results and the implementation annotations.
 |===
 
-*Example -- `normal` output:*
-[source]
+.Output of the normal level
+[source,text]
 ----
-Requirements status · ms-001
+Requirements status · reqstool-demo
 
 COMPLETE (1)
-  REQ_ext001_100      ext-001
+  REQ_PASS            reqstool-demo
 
 INCOMPLETE (5)
-  REQ_010             ms-001      automated test failed (2/3 passed)
-  REQ_020             ms-001      manual verification failed
-  REQ_sys001_505      sys-001     not implemented · automated test missing · manual result missing
-  REQ_ext002_300      ext-002     automated test missing
-  REQ_ext002_400      ext-002     manual result missing
+  REQ_MANUAL_FAIL     reqstool-demo  manual verification failed
+  REQ_NOT_IMPLEMENTED  reqstool-demo  not implemented
+  REQ_FAILING_TEST    reqstool-demo  automated test failed (0/1 passed)
+  REQ_SKIPPED_TEST    reqstool-demo  incomplete
+  REQ_MISSING_TEST    reqstool-demo  automated test missing
 
 1/6 complete · 5 incomplete · FAIL
 ----
 
-*Example -- show only what's still missing:*
+To see only what is missing, with detail:
+
 [source,bash]
 ----
-reqstool status --incomplete --verbosity extra-verbose local -p path_to_dir
+reqstool status --incomplete --verbosity extra-verbose local -p docs/reqstool
+----
+
+To fail a pipeline when a requirement is incomplete:
+
+[source,bash]
+----
+reqstool status --check-all-reqs-met local -p docs/reqstool
 ----
 
 [[validate]]
 == Command: validate
 
-Checks spec completeness using only authored data (`requirements.yml`, `svcs.yml`, `mvrs.yml`) -- no code or test results required.
-Useful while authoring requirements, before any implementation exists.
+`validate` checks the data you write, before any code or test results exist. It reads only `requirements.yml`, `software_verification_cases.yml` and `manual_verification_results.yml`.
 
-Checks performed:
-
-* Every requirement has at least one SVC defined.
-* Every manual SVC has at least one MVR defined.
-* All SVC/MVR/annotation cross-references point to existing IDs (referential integrity via `SemanticValidator`).
-* Every `references.requirement_ids` entry on a requirement points to an existing requirement (reported as a warning; it will become an error in the next major version).
-
-Referential errors are always fatal (exit 1). Coverage gaps and dangling requirement references are warnings by default; use `--strict` to promote them to errors (CI gate for spec completeness).
-
-*Usage:*
 [source,bash]
 ----
-reqstool validate [--strict] local -p path_to_dir
+reqstool validate [--strict] local -p docs/reqstool
 ----
 
-*Example output:*
-[source]
-----
-Validating reqstool setup · ms-001
+It reports an error when:
 
-⚠ ms-001:SVC_026    manual-test — no MVR defined
-⚠ sys-001:SVC_sys001_600    manual-test — no MVR defined
+* A requirement ID or an SVC ID is used twice.
+* An SVC, an MVR or an annotation refers to an ID that does not exist.
+* More than one MVR refers to the same SVC and an MVR has no `date`, or two of them have the same date and time in UTC.
+
+It reports a warning when:
+
+* A requirement has no SVC.
+* A manual SVC has no MVR.
+* An entry in `references.requirement_ids` of a requirement refers to a requirement that does not exist.
+
+`validate` exits with 1 when it finds an error. With `--strict`, warnings are errors too. Use it as a CI gate for the completeness of the specification.
+
+.Output with two warnings
+[source,text]
+----
+Validating reqstool setup · c
+
+⚠ c:REQ_1    no SVC defined
+⚠ c:SVC_1    manual-test — no MVR defined
 
 2 warnings
   (use --strict to treat warnings as errors)
 ----
 
-
 [[mvr-supersession]]
 === MVR supersession
 
-When a manual verification is repeated (for example, a first attempt fails and a corrected one passes), add both results as separate MVR entries and set a `date` on each.
-Reqstool selects the entry with the *latest date* as the effective verdict for that SVC.
-Older entries are retained as audit history and shown with a `(superseded)` marker in the report, but are excluded from the pass/fail computation.
+When you repeat a manual verification, for example because the first attempt failed and a corrected one passed, add both results as separate MVRs with a `date` each. reqstool uses the MVR with the latest date as the verdict for that SVC. It keeps the older ones as history, marks them `(superseded)` in the report and leaves them out of the pass and fail count.
 
+.manual_verification_results.yml
 [source,yaml]
 ----
 results:
@@ -182,76 +358,144 @@ results:
     pass: true
     comment: "All fields present."
 ----
-<1> Older entry — superseded, shown as history in the report.
-<2> Latest entry — effective verdict; this determines pass/fail.
+<1> The older result. It is superseded and shown as history.
+<2> The latest result. It decides pass or fail.
 
-*`date` field rules:*
+The rules for `date`:
 
-* The `date` value must be an *RFC 3339 date-time*, for example `"2026-01-15T14:30:00Z"` or `"2026-01-15T14:30:00+01:00"`. A timezone offset is mandatory — bare local datetimes without a timezone are rejected. Note the required quotes — unquoted values are parsed by YAML as `date` objects, not strings.
-* `date` is *optional* when only one MVR references a given SVC; the single entry is always the verdict regardless.
-* `date` is *required* on every MVR that references a given SVC as soon as more than one MVR does. A missing `date` in that situation is a semantic validation error.
-* Two MVRs for the same SVC with the *exact same UTC moment* are a validation error — add a time component to disambiguate (e.g. `T09:00:00Z` vs `T14:30:00Z`).
-
+* `date` is an RFC 3339 date-time, such as `"2026-01-15T14:30:00Z"` or `"2026-01-15T14:30:00+01:00"`. The time zone is required. A date-time without one fails schema validation. Quote the value: YAML parses an unquoted date-time as a date object, not as text.
+* `date` is optional when one MVR refers to the SVC. That MVR is the verdict.
+* `date` is required on every MVR of an SVC as soon as more than one MVR refers to it. `reqstool validate` reports a missing `date` as an error.
+* Two MVRs for the same SVC at the same moment in UTC are an error. Use different times, such as `T09:00:00Z` and `T14:30:00Z`.
 
 [[report]]
 == Command: report
 
-Generates a detailed report suitable for auditors and stakeholders. Supports AsciiDoc and Markdown output formats.
+`report` writes a detailed report for auditors and stakeholders.
 
-*Usage:*
 [source,bash]
 ----
-reqstool report local -p path_to_requirements_dir -o path_to_output_file.adoc
-reqstool report --format markdown local -p path_to_requirements_dir -o path_to_output_file.md
+reqstool report local -p docs/reqstool -o report.adoc
+reqstool report --format markdown local -p docs/reqstool -o report.md
 ----
 
-Options:
+[cols="1,3"]
+|===
+| Option | Description
 
-* `--format` -- output format: `asciidoc` (default) or `markdown`
-* `--group-by` -- grouping option (default: `initial_imports`)
-* `--sort-by` -- sorting options (default: `id`)
+| `--format`
+| `asciidoc` (default) or `markdown`. Place it before the location.
 
-IMPORTANT: The report command relies on PosixPath which _could_ result in issues when running on Windows machines. If an error occurs, don't hesitate to file a bug report!
+| `--group-by`
+| `initial/imports` (default) or `category`. Place it after the location.
+
+| `--sort-by`
+| One or more of `id` (default), `significance` and `revision`. Place it after the location.
+
+| `-o`, `--output PATH`
+| The output file. The report goes to standard output when you leave it out.
+|===
 
 [[report-asciidoc]]
-== Command: report-asciidoc (deprecated)
+=== report-asciidoc (deprecated)
 
-WARNING: `report-asciidoc` is deprecated. Use `report --format asciidoc` instead.
+WARNING: `report-asciidoc` is deprecated. Use `report --format asciidoc`.
 
-This command still works but delegates to the `report` command with `--format asciidoc`.
+The command still works. It prints a deprecation warning and runs `report --format asciidoc`.
 
 [[export]]
 == Command: export
 
-Full data dump for interchange, archival, and tooling.
-Two serialization formats of the same dataset:
+`export` writes the full dataset for exchange, archiving and tooling.
 
-* `json` (default) -- structured JSON conforming to `export_output.schema.json`
-* `sqlite` -- binary SQLite database written via the SQLite backup API; requires `-o <file>`
-
-*Usage:*
 [source,bash]
 ----
-reqstool export local -p path_to_requirements_dir -o path_to_output_file.json
-reqstool export --format sqlite local -p path_to_requirements_dir -o path_to_output.db
-reqstool export local -p path_to_requirements_dir --req-ids REQ_001 REQ_002
-reqstool export local -p path_to_requirements_dir --svc-ids SVC_001
+reqstool export local -p docs/reqstool -o export.json
+reqstool export --format sqlite local -p docs/reqstool -o export.db
+reqstool export local -p docs/reqstool --req-ids REQ_001 REQ_002
+reqstool export local -p docs/reqstool --svc-ids SVC_001
 ----
 
-Options:
+[cols="1,3"]
+|===
+| Option | Description
 
-* `--format` -- `json` (default) or `sqlite`
-* `--req-ids` / `--svc-ids` -- filter JSON output to specific IDs (must follow the location subcommand)
-* `--no-filters` -- disable requirement/SVC filters defined in YAML
+| `--format`
+| `json` (default), which follows `export_output.schema.json`, or `sqlite`, which writes a SQLite database and requires `-o`.
 
-== Using the Docker image
+| `--no-filters`
+| Do not apply the filters that the YAML files define. Place it before the location.
 
-You can also run reqstool from a container, using the same commands as above. Mount the paths to the input data and output directory:
+| `--req-ids`, `--svc-ids`
+| Limit the JSON output to these IDs. Place them after the location.
+|===
+
+[[enrich]]
+== Command: enrich
+
+`enrich` reads a document and adds the title, and for some presets the details, of every requirement, SVC and MVR ID it finds.
+
+[source,bash]
+----
+reqstool enrich --preset openspec:tasks --input tasks.md local -p docs/reqstool
+----
+
+[cols="1,3"]
+|===
+| Option | Description
+
+| `--preset`
+| Required. One of `openspec:spec`, `openspec:delta-spec`, `openspec:design`, `openspec:proposal` and `openspec:tasks`.
+
+| `-i`, `--input FILE`
+| The document to enrich. The command reads standard input when you leave it out.
+
+| `-o`, `--output PATH`
+| The output file. The result goes to standard output when you leave it out.
+|===
+
+The `tasks`, `design` and `proposal` presets append the title after each ID in the text. The `spec` and `delta-spec` presets expand headings of the form `### Requirement: REQ_001` with the details of the requirement.
+
+Without a location, `enrich` reads the dataset from the directory that `.reqstool-ai.yaml` names. See xref:configuration.adoc#reqstool-ai-yaml[.reqstool-ai.yaml].
+
+== Commands for editors and agents
+
+* `reqstool lsp` starts the xref:lsp.adoc[LSP server].
+* `reqstool mcp` starts the xref:mcp.adoc[MCP server].
+
+[[exit-codes]]
+== Exit codes
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| 0
+| The command succeeded. `status` exits with 0 whether or not requirements are complete.
+
+| 1
+| `requirements.yml` was not found, or `validate` found an error.
+
+| 2
+| The command line is wrong, or reqstool could not fetch or read an artifact.
+
+| 128
+| A file does not follow its JSON Schema.
+
+| 200
+| `status --check-all-reqs-met` found an incomplete requirement.
+|===
+
+[[docker]]
+== Use the Docker image
+
+The image `ghcr.io/reqstool/reqstool` has the client installed. Mount the input and the output directories and run the same commands as above:
 
 [source,bash]
 ----
 docker run --rm \
-  -v path_to_requirements_files_folder:/input \
-  -v path_to_output_folder:/output \
-  <containerId/tag> sh -c "reqstool report --format asciidoc local -p ./input -o ./output/report.adoc"
+  -v "$PWD/docs/reqstool:/input" \
+  -v "$PWD/build:/output" \
+  ghcr.io/reqstool/reqstool:latest \
+  reqstool report --format asciidoc local -p /input -o /output/report.adoc
 ----

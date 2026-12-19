@@ -1,14 +1,15 @@
-// Copyright © LFV
-= LSP Server
-:page-aliases: 0.4.7@ROOT:lsp.adoc
+= LSP server
+:description: Start the reqstool LSP server and see which language features it offers for requirements, SVCs and annotations.
 :toc: left
 :toclevels: 3
 
-The reqstool LSP server implements the https://microsoft.github.io/language-server-protocol/[Language Server Protocol] for requirements, SVCs, and annotations
-across Python, Java, TypeScript, and JavaScript projects. Any LSP-compatible client can use it —
-IDEs, AI coding assistants (such as Claude Code or GitHub Copilot), and other tooling.
+The reqstool LSP server implements the https://microsoft.github.io/language-server-protocol/[Language Server Protocol] for requirements, SVCs and annotations
+in Python, Java, TypeScript and JavaScript projects. Any LSP-compatible client can use it:
+editors, AI coding assistants such as Claude Code or GitHub Copilot, and other tooling.
 
-== Starting the Server
+The https://marketplace.visualstudio.com/items?itemName=reqstool.reqstool[VS Code extension] is a client of this server.
+
+== Start the server
 
 === Installation
 
@@ -19,17 +20,19 @@ The LSP server is included in the `reqstool` package:
 pip install reqstool
 ----
 
-=== stdio mode (recommended)
+=== stdio mode
 
 [source,bash]
 ----
 reqstool lsp
 ----
 
-Most LSP clients launch the server automatically via stdio when the language-client configuration
-is set up.
+Most LSP clients start the server through stdio when you configure the client. The server takes
+no location. It finds the reqstool projects in the workspace folders of the client.
 
-=== TCP mode (for debugging)
+=== TCP mode
+
+Use TCP mode to debug the server:
 
 [source,bash]
 ----
@@ -43,44 +46,46 @@ reqstool lsp --tcp --host 127.0.0.1 --port 2087
 reqstool lsp --log-file /tmp/reqstool-lsp.log
 ----
 
+See xref:configuration.adoc#lsp-server-options[LSP server options] for every option.
+
 == Capabilities
 
 === Lifecycle
 
-==== Server Initialization
+==== Server initialization
 
 _LSP method:_ `initialized`
 
 Discovers all reqstool projects under each workspace folder and builds in-memory SQLite databases for each on startup.
 
-==== Server Shutdown
+==== Server shutdown
 
 _LSP method:_ `shutdown`
 
 Closes all open project databases gracefully.
 
-=== Document Synchronisation
+=== Document synchronisation
 
-==== Document Opened
+==== Document opened
 
 _LSP method:_ `textDocument/didOpen`
 
 Publishes diagnostics for the opened document immediately.
 
-==== Document Changed
+==== Document changed
 
 _LSP method:_ `textDocument/didChange`
 
 Re-runs diagnostics on every content change event.
 
-==== Document Saved
+==== Document saved
 
 _LSP method:_ `textDocument/didSave`
 
-On save of a reqstool YAML file (requirements.yml, svcs.yml, etc.), rebuilds the affected project
+On save of a reqstool YAML file (`requirements.yml`, `software_verification_cases.yml` and so on), rebuilds the affected project
 database and republishes all diagnostics. For source files, re-runs diagnostics for that file only.
 
-==== Document Closed
+==== Document closed
 
 _LSP method:_ `textDocument/didClose`
 
@@ -88,13 +93,13 @@ Clears diagnostics for the closed document.
 
 === Workspace
 
-==== Workspace Folders Changed
+==== Workspace folders changed
 
 _LSP method:_ `workspace/didChangeWorkspaceFolders`
 
 Adds or removes project databases when workspace folders are added or removed in the client.
 
-==== Watched Files Changed
+==== Watched files changed
 
 _LSP method:_ `workspace/didChangeWatchedFiles`
 
@@ -119,57 +124,66 @@ In source files: autocompletes requirement and SVC IDs inside @Requirements() an
 annotations. Trigger characters: `"`, `space`, `:`.
 In YAML files: completes enum values from the JSON Schema.
 
-==== Go to Definition
+==== Go to definition
 
 _LSP method:_ `textDocument/definition`
 
 From a source annotation: jumps to the `id:` line in the YAML file.
-From svcs.yml (on a requirement reference): jumps to the defining entry in requirements.yml.
-From mvrs.yml (on an SVC reference): jumps to the defining entry in svcs.yml.
+From `software_verification_cases.yml` (on a requirement reference): jumps to the defining entry in `requirements.yml`.
+From `manual_verification_results.yml` (on an SVC reference): jumps to the defining entry in `software_verification_cases.yml`.
 
-==== Document Symbols
+==== Document symbols
 
 _LSP method:_ `textDocument/documentSymbol`
 
 Outline view for reqstool YAML files. Requirements show linked SVCs as children; SVCs show
 requirements and MVRs as children.
 
-==== Code Lens
+==== Code lens
 
 _LSP method:_ `textDocument/codeLens`
 
 Inline summary above @Requirements/@SVCs annotations: SVC count and pass/fail verification
 results. Clicking opens the Details panel.
 
-==== Inlay Hints
+==== Inlay hints
 
 _LSP method:_ `textDocument/inlayHint`
 
 Appends the human-readable title of each requirement or SVC immediately after its ID in source
 annotations.
 
-==== Find References
+==== Go to test
+
+_LSP method:_ `textDocument/implementation`
+
+From a `@Requirements` annotation in source: jumps to the `@SVCs` annotations of the SVCs that verify the requirement.
+From the `id:` line of a requirement in `requirements.yml`: jumps to the `@Requirements` annotations of that requirement.
+From the `id:` line of an SVC in `software_verification_cases.yml`: jumps to the `@SVCs` annotations of that SVC.
+The server searches the source files that are open in the client.
+
+==== Find references
 
 _LSP method:_ `textDocument/references`
 
 Finds all usages of a requirement or SVC ID across open source files and all reqstool YAML files
 in the project.
 
-==== Workspace Symbols
+==== Workspace symbols
 
 _LSP method:_ `workspace/symbol`
 
 Global search across all loaded projects for requirements and SVCs matching the query string (by
 ID or title).
 
-==== Semantic Tokens
+==== Semantic tokens
 
 _LSP method:_ `textDocument/semanticTokens/full`
 
 Colorizes requirement and SVC IDs in source annotations by lifecycle state. Four custom token
 types: `reqstoolDraft`, `reqstoolValid`, `reqstoolDeprecated`, `reqstoolObsolete`.
 
-==== Code Actions
+==== Code actions
 
 _LSP method:_ `textDocument/codeAction`
 
@@ -178,7 +192,7 @@ annotation to open the Details panel.
 
 Code action kinds: `quickfix`, `source`.
 
-=== Custom Protocol
+=== Custom protocol
 
 NOTE: The methods in this section are *not* part of the standard LSP specification. They are
 reqstool extensions understood only by reqstool-aware clients. Generic LSP clients will ignore them.
@@ -208,7 +222,7 @@ _LSP method:_ `reqstool/list-urns`
 
 Returns all URNs in the loaded project graph with their metadata and resolved file paths.
 
-*Params:* none
+*Params:* none. Send an empty object, `{}`.
 
 *Returns:* array of:
 
@@ -260,16 +274,16 @@ The full protocol spec (OpenRPC) is at `docs/modules/ROOT/lsp/reqstool-lsp.openr
 
 == Commands
 
-=== Refresh Projects
+=== Refresh projects
 
 _Command ID:_ `reqstool.refresh`
 
 Manually rebuilds all project databases and republishes diagnostics. Useful after external
 changes to YAML files missed by the file watcher.
 
-Run `reqstool: Refresh projects` from the command palette.
+In VS Code, run `reqstool: Refresh` from the command palette.
 
-== Supported Annotation Languages
+== Supported annotation languages
 
 The server recognises `@Requirements` and `@SVCs` annotations in the following languages:
 
@@ -297,7 +311,7 @@ _Language IDs:_ `java`
 
 Same decorator syntax as Python. Multi-line annotations are supported.
 
-=== TypeScript / JavaScript
+=== TypeScript and JavaScript
 
 _Language IDs:_ `typescript`, `javascript`, `typescriptreact`, `javascriptreact`
 
