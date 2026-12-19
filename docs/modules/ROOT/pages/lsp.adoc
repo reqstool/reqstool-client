@@ -131,7 +131,8 @@ _LSP method:_ `textDocument/definition`
 From a source annotation: jumps to the `id:` line in the YAML file.
 From `software_verification_cases.yml` (on a requirement reference written as a list item, `- REQ_001`): jumps to the defining entry in `requirements.yml`.
 From `manual_verification_results.yml` (on an SVC reference written as a list item, `- SVC_001`): jumps to the defining entry in `software_verification_cases.yml`.
-An inline list such as `requirement_ids: ["REQ_001"]` has no navigation target. Write the IDs as list items to navigate from them.
+Navigation works only on an unquoted list item whose ID starts with `REQ`, `SVC` or `MVR`, because the prefix selects the file to search.
+An inline list such as `requirement_ids: ["REQ_001"]`, a quoted item such as `- "REQ_001"`, or an ID with another prefix has no navigation target.
 
 ==== Document symbols
 

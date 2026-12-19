@@ -454,7 +454,7 @@ reqstool enrich --preset openspec:tasks --input tasks.md local -p docs/reqstool
 | The output file. The result goes to standard output when you leave it out.
 |===
 
-The `tasks`, `design` and `proposal` presets append the title after each ID in the text. The `spec` and `delta-spec` presets expand only a heading line of the form `### Requirement: REQ_001`, where the ID follows a colon and ends the line. They leave an ID in body text, or a heading with text after the ID, unchanged.
+The `tasks`, `design` and `proposal` presets append the title after each ID in the text. The `spec` and `delta-spec` presets expand only a line where a known ID follows a colon and ends the line, such as `### Requirement: REQ_001` or `Related: REQ_001`. They leave any other ID unchanged, for example `See REQ_001` or `- REQ_001`.
 
 Without a location, `enrich` reads the dataset from the directory that `.reqstool-ai.yaml` names. See xref:configuration.adoc#reqstool-ai-yaml[.reqstool-ai.yaml].
 
