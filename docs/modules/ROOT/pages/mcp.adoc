@@ -68,7 +68,7 @@ The streamable HTTP endpoint is `http://127.0.0.1:8000/mcp`. The values for `--t
 
 == Tools
 
-The server has 15 tools. Tools that return a list wrap it in an object: `{ "result": [ … ] }`. A tool reports an unknown ID, URN or value as an error.
+The server has 15 tools. Tools that return a list wrap it in an object: `{ "result": [ … ] }`. `get_requirement`, `get_svc`, `get_mvr`, `get_requirement_status` and `get_urn_details` report an unknown ID or URN as an error. `search` reports an unknown `urn` or `lifecycle_state` as an error. The `list_*` tools and `get_requirements_status` return an empty list for an unknown `urn` or `lifecycle_state`, so check the result when you type a filter by hand.
 
 === List tools
 

@@ -20,7 +20,7 @@ Most commands take a location that says where the reqstool data is. Options go i
 reqstool status --verbosity compact --check-all-reqs-met local -p docs/reqstool -o status.txt
 ----
 
-reqstool stops with `unrecognized arguments` when an option is on the wrong side of the location.
+reqstool stops with `unrecognized arguments` when an option is on the wrong side of the location. The exception is `enrich -o`: reqstool accepts it before the location but then writes the result to standard output and leaves the file empty. Place `-o` after the location, or after the other options when you leave the location out.
 
 [[locations]]
 == Locations
@@ -304,7 +304,7 @@ reqstool status --check-all-reqs-met local -p docs/reqstool
 [[validate]]
 == Command: validate
 
-`validate` checks the data you write, before any code or test results exist. It reads only `requirements.yml`, `software_verification_cases.yml` and `manual_verification_results.yml`.
+`validate` checks the data you write, before any code or test results exist. It reads `requirements.yml`, `software_verification_cases.yml` and `manual_verification_results.yml`. It also reads `annotations.yml` and the test results when they exist, so a file that does not follow its JSON Schema ends with exit code 128.
 
 [source,bash]
 ----
@@ -454,7 +454,7 @@ reqstool enrich --preset openspec:tasks --input tasks.md local -p docs/reqstool
 | The output file. The result goes to standard output when you leave it out.
 |===
 
-The `tasks`, `design` and `proposal` presets append the title after each ID in the text. The `spec` and `delta-spec` presets expand headings of the form `### Requirement: REQ_001` with the details of the requirement.
+The `tasks`, `design` and `proposal` presets append the title after each ID in the text. The `spec` and `delta-spec` presets expand only a heading line of the form `### Requirement: REQ_001`, where the ID follows a colon and ends the line. They leave an ID in body text, or a heading with text after the ID, unchanged.
 
 Without a location, `enrich` reads the dataset from the directory that `.reqstool-ai.yaml` names. See xref:configuration.adoc#reqstool-ai-yaml[.reqstool-ai.yaml].
 

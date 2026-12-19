@@ -129,8 +129,9 @@ In YAML files: completes enum values from the JSON Schema.
 _LSP method:_ `textDocument/definition`
 
 From a source annotation: jumps to the `id:` line in the YAML file.
-From `software_verification_cases.yml` (on a requirement reference): jumps to the defining entry in `requirements.yml`.
-From `manual_verification_results.yml` (on an SVC reference): jumps to the defining entry in `software_verification_cases.yml`.
+From `software_verification_cases.yml` (on a requirement reference written as a list item, `- REQ_001`): jumps to the defining entry in `requirements.yml`.
+From `manual_verification_results.yml` (on an SVC reference written as a list item, `- SVC_001`): jumps to the defining entry in `software_verification_cases.yml`.
+An inline list such as `requirement_ids: ["REQ_001"]` has no navigation target. Write the IDs as list items to navigate from them.
 
 ==== Document symbols
 
