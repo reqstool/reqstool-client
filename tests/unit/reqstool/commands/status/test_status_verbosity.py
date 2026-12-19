@@ -420,6 +420,7 @@ def test_status_verbose_marks_complete_and_incomplete_without_colour(local_testd
 
 def test_status_verbose_has_no_ansi_when_not_a_tty(local_testdata_resources_rootdir_w_path, monkeypatch):
     monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.setattr("rich.console.Console.is_terminal", property(lambda self: False))
     status = _verbose_status(local_testdata_resources_rootdir_w_path)
     assert "\x1b[" not in status
 

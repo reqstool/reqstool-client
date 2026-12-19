@@ -33,7 +33,7 @@ from reqstool.storage.requirements_repository import RequirementsRepository
 
 _ORANGE = "dark_orange"
 _DIM = "dim"
-_SUBHEADER = " T  P  F  S  M"
+_MIN_COUNT_WIDTH = 2
 _MIN_CONSOLE_WIDTH = 80
 
 # Labels shown in the Implementation cell for non-code requirement types.
@@ -227,8 +227,35 @@ def _status_normal(stats_service: StatisticsService, incomplete_only: bool = Fal
     return f"Requirements status · {urn}\n\n{body}{footer}"
 
 
+def _subheader(width: int) -> str:
+    return " ".join(label.rjust(width) for label in "TPFSM")
+
+
+def _count_width(stats_service: StatisticsService) -> int:
+    ts = stats_service.total_statistics
+    largest = max(
+        [
+            ts.passed_automatic_tests + ts.failed_automatic_tests,
+            ts.passed_manual_tests + ts.failed_manual_tests,
+            ts.skipped_tests,
+            ts.missing_automated_tests,
+            ts.missing_manual_tests,
+        ]
+        + [
+            value
+            for stats in stats_service.requirement_statistics.values()
+            for tests in (stats.automated_tests, stats.manual_tests)
+            if not tests.not_applicable
+            for value in (tests.total, tests.passed, tests.failed, tests.skipped, tests.missing)
+        ]
+    )
+    return max(_MIN_COUNT_WIDTH, len(str(largest)))
+
+
 def _status_verbose(stats_service: StatisticsService, incomplete_only: bool = False) -> str:
     ts = stats_service.total_statistics
+    width = _count_width(stats_service)
+    subheader = _subheader(width)
 
     legend = Text("T = Total, ")
     legend.append("P = Passed", style="green")
@@ -251,8 +278,8 @@ def _status_verbose(stats_service: StatisticsService, incomplete_only: bool = Fa
     table.add_column("URN", justify="center")
     table.add_column("ID", justify="left")
     table.add_column("Implementation", justify="center")
-    table.add_column(Text("Automated Tests\n" + _SUBHEADER), justify="center")
-    table.add_column(Text("Manual Tests\n" + _SUBHEADER), justify="center")
+    table.add_column(Text("Automated Tests\n" + subheader), justify="center")
+    table.add_column(Text("Manual Tests\n" + subheader), justify="center")
 
     for req, stats in stats_service.requirement_statistics.items():
         if incomplete_only and stats.completed:
@@ -266,11 +293,12 @@ def _status_verbose(stats_service: StatisticsService, incomplete_only: bool = Fa
                 mvrs=stats.manual_tests,
                 completed=stats.completed,
                 implementation=stats.implementation_type,
+                width=width,
             )
         )
 
     table.add_section()
-    table.add_row(*_get_row_with_totals(stats_service))
+    table.add_row(*_get_row_with_totals(stats_service, width))
 
     return _render(table)
 
@@ -364,7 +392,7 @@ def _render_test_results(svc_uid: UrnId, repo: RequirementsRepository) -> list[s
 # ---------------------------------------------------------------------------
 
 
-def _format_test_cell(stats: TestStats) -> Text:
+def _format_test_cell(stats: TestStats, width: int = _MIN_COUNT_WIDTH) -> Text:
     """Format a TestStats into a Rich Text object with colored counts."""
     if stats.not_applicable:
         return Text()
@@ -372,9 +400,9 @@ def _format_test_cell(stats: TestStats) -> Text:
     def _slot(value: int, style: str) -> Text:
         t = Text()
         if value == 0:
-            t.append(" -", style=_DIM)
+            t.append("-".rjust(width), style=_DIM)
         else:
-            t.append(f"{value:>2}", style=style)
+            t.append(f"{value:>{width}}", style=style)
         return t
 
     cell = Text()
@@ -398,6 +426,7 @@ def _build_table(
     mvrs: TestStats,
     completed: bool,
     implementation: IMPLEMENTATION,
+    width: int = _MIN_COUNT_WIDTH,
 ) -> list:
     id_style = "green" if completed else "red"
     marker = "✓" if completed else "✗"
@@ -410,12 +439,12 @@ def _build_table(
     else:
         impl_style = "green" if impls > 0 else "red"
         row.append(Text(str(impls), style=impl_style))
-    row.append(_format_test_cell(tests))
-    row.append(_format_test_cell(mvrs))
+    row.append(_format_test_cell(tests, width))
+    row.append(_format_test_cell(mvrs, width))
     return row
 
 
-def _get_row_with_totals(stats_service: StatisticsService) -> list:
+def _get_row_with_totals(stats_service: StatisticsService, width: int = _MIN_COUNT_WIDTH) -> list:
     ts = stats_service.total_statistics
     total_automatic = ts.passed_automatic_tests + ts.failed_automatic_tests
     total_manual = ts.passed_manual_tests + ts.failed_manual_tests
@@ -442,6 +471,6 @@ def _get_row_with_totals(stats_service: StatisticsService) -> list:
         Text("Total"),
         Text(""),
         Text(str(total_implementations)),
-        _format_test_cell(auto_stats),
-        _format_test_cell(manual_stats),
+        _format_test_cell(auto_stats, width),
+        _format_test_cell(manual_stats, width),
     ]
