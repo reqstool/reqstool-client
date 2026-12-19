@@ -182,7 +182,7 @@ reqstool status pypi -u https://pypi.org/simple --package my-service-reqstool --
 
 The package must contain a source distribution (`.tar.gz`).
 
-TIP: Keep tokens out of your shell history. Use shell expansion, such as `-t "$GIT_TOKEN"`. In YAML files, use `${VAR}`. See <<env-var-interpolation>>.
+TIP: Keep tokens out of your shell history. Use shell expansion, such as `-t "$GIT_TOKEN"`. In YAML files, use `+${VAR}+`. See <<env-var-interpolation>>.
 
 [[env-var-interpolation]]
 == Environment variable interpolation
@@ -193,13 +193,13 @@ reqstool expands environment variables in YAML input (`requirements.yml`, `softw
 |===
 | Syntax | Behaviour
 
-| `${VAR}`            | Substitute the value of `VAR`.
+| `+${VAR}+`            | Substitute the value of `VAR`.
 | `${VAR:-default}`   | Use `default` when `VAR` is unset or empty.
 | `${VAR:?message}`   | Fail with `message` when `VAR` is unset or empty.
 | `${VAR:+alt}`       | Use `alt` when `VAR` is set.
 |===
 
-A `${VAR}` whose variable is unset and has no default is an error. This surfaces a misconfiguration in CI instead of producing an empty value.
+A `+${VAR}+` whose variable is unset and has no default is an error. This surfaces a misconfiguration in CI instead of producing an empty value.
 
 The form without braces, `$VAR`, is not expanded. The `# yaml-language-server: $schema=...` line, regular expressions and other literal `$` characters stay as they are.
 

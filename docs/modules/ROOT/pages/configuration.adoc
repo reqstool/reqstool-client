@@ -107,4 +107,4 @@ The client reads only `system.path`. The other keys in the file belong to the pl
 
 == Environment variables
 
-reqstool expands `${VAR}` in `requirements.yml`, `software_verification_cases.yml`, `manual_verification_results.yml`, `annotations.yml` and `reqstool_config.yml`. It does not expand it in `.reqstool-ai.yaml`: `system.path` is used as written. See xref:usage.adoc#env-var-interpolation[Environment variable interpolation].
+reqstool expands `+${VAR}+` in `requirements.yml`, `software_verification_cases.yml`, `manual_verification_results.yml`, `annotations.yml` and `reqstool_config.yml`. It does not expand it in `.reqstool-ai.yaml`: `system.path` is used as written. See xref:usage.adoc#env-var-interpolation[Environment variable interpolation].
