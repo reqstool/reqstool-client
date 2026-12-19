@@ -33,6 +33,7 @@ from reqstool.storage.requirements_repository import RequirementsRepository
 
 _ORANGE = "dark_orange"
 _DIM = "dim"
+_SUBHEADER = " T  P  F  S  M"
 _MIN_CONSOLE_WIDTH = 80
 
 # Labels shown in the Implementation cell for non-code requirement types.
@@ -56,7 +57,8 @@ class VerbosityLevel(Enum):
 
 def _make_console() -> Console:
     width = max(_MIN_CONSOLE_WIDTH, shutil.get_terminal_size((120, 24)).columns)
-    return Console(highlight=False, force_terminal=True, color_system="standard", width=width)
+    color_system = "standard" if Console().is_terminal else None
+    return Console(highlight=False, color_system=color_system, width=width)
 
 
 def _render(*renderables) -> str:
@@ -249,8 +251,8 @@ def _status_verbose(stats_service: StatisticsService, incomplete_only: bool = Fa
     table.add_column("URN", justify="center")
     table.add_column("ID", justify="left")
     table.add_column("Implementation", justify="center")
-    table.add_column("Automated Tests", justify="center")
-    table.add_column("Manual Tests", justify="center")
+    table.add_column(Text("Automated Tests\n" + _SUBHEADER), justify="center")
+    table.add_column(Text("Manual Tests\n" + _SUBHEADER), justify="center")
 
     for req, stats in stats_service.requirement_statistics.items():
         if incomplete_only and stats.completed:
@@ -398,9 +400,10 @@ def _build_table(
     implementation: IMPLEMENTATION,
 ) -> list:
     id_style = "green" if completed else "red"
+    marker = "✓" if completed else "✗"
     row = [
         Text(urn),
-        Text(req_id, style=id_style),
+        Text(f"{marker} {req_id}", style=id_style),
     ]
     if implementation in _NON_CODE_LABELS:
         row.append(Text(_NON_CODE_LABELS[implementation], style="dim"))

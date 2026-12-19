@@ -427,4 +427,4 @@ def test_status_verbose_has_no_ansi_with_no_color(local_testdata_resources_rootd
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setenv("FORCE_COLOR", "1")
     status = _verbose_status(local_testdata_resources_rootdir_w_path)
-    assert "\x1b[3" not in status
+    assert "\x1b[3" not in status and "\x1b[9" not in status
