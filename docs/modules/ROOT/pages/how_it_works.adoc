@@ -1,7 +1,7 @@
-= How it Works
-:page-aliases: 0.4.7@ROOT:how_it_works.adoc
+= How it works
+:description: The internal architecture of the reqstool client: the parsing pipeline, the two-phase graph traversal and the components that compute the verdict.
 
-This page covers the internal architecture of the reqstool client. For general concepts like annotations, parsing, and validation, see xref:reqstool::concepts.adoc[Concepts]. For detailed architectural decisions, see the link:https://github.com/reqstool/reqstool-client/blob/main/docs/DESIGN.md[DESIGN.md] in the repository.
+This page covers the internal architecture of the reqstool client. For general concepts such as annotations, parsing and validation, see xref:reqstool::concepts.adoc[Concepts]. The decisions behind the architecture are in `docs/DESIGN.md` in the repository.
 
 == Pipeline overview
 
@@ -51,7 +51,7 @@ See xref:usage.adoc#mvr-supersession[MVR supersession] for the YAML format rules
 
 `variant: system/microservice/external` in `requirements.yml` is optional advisory metadata. It is not a behavioral gate — parsing is entirely presence-based. If a file exists, it is read. If a section exists in YAML, it is parsed.
 
-== Overview of central components
+== Central components
 
 [plantuml,format=svg]
 ....
@@ -80,7 +80,7 @@ Rel(Command, RequirementsRepository, "Uses")
 
 == Sequence diagram
 
-Below illustrates how reqstool processes the `status` command against an initial source that imports a parent system.
+The diagram shows how reqstool processes the `status` command against an initial source that imports a parent system.
 
 [plantuml,format=svg]
 ....
@@ -92,13 +92,13 @@ Container(reqsTool, "reqstool")
 
 Container_Boundary(phase1, "Phase 1 — import chain")
   Component(initial_reqs, "initial/requirements.yml")
-  Component(initial_svcs, "initial/svcs.yml")
+  Component(initial_svcs, "initial/software_verification_cases.yml")
   Component(parent_reqs, "parent/requirements.yml")
 Boundary_End()
 
 Container_Boundary(phase2, "Phase 2 — implementation chain")
   Component(impl_reqs, "lib-a/requirements.yml")
-  Component(impl_svcs, "lib-a/svcs.yml")
+  Component(impl_svcs, "lib-a/software_verification_cases.yml")
   Component(impl_tests, "lib-a/test results")
 Boundary_End()
 
@@ -110,7 +110,7 @@ Rel(reqsTool, impl_reqs, "parse + metadata only")
 Rel(reqsTool, impl_svcs, "parse + FK-scoped insert")
 Rel(reqsTool, impl_tests, "parse + scoped insert")
 Rel(reqsTool, reqsTool, "post-parse: delete impl-child requirements")
-Rel(reqsTool, user, "status verdict (exit code = unmet requirements)")
+Rel(reqsTool, user, "status verdict")
 
 @enduml
 ....

@@ -1,17 +1,15 @@
-// Copyright © LFV
-= MCP Server
-:page-aliases: 0.4.7@ROOT:mcp.adoc
+= MCP server
+:description: Start the reqstool MCP server and use its tools to query requirements, SVCs, MVRs and traceability status from an AI agent.
 :toc: left
 :toclevels: 3
 
-The reqstool MCP server exposes requirements, SVCs, MVRs, and traceability status as
+The reqstool MCP server exposes requirements, SVCs, MVRs and traceability status as
 https://modelcontextprotocol.io[Model Context Protocol] tools. AI agents such as Claude or
-GitHub Copilot can call these tools directly to query and reason over a requirements dataset.
+GitHub Copilot call these tools to query and reason over a requirements dataset.
 
-See also: https://github.com/reqstool/reqstool-ai[reqstool-ai] — a marketplace of AI agents,
-prompts, and plugins built on reqstool and reqstool+OpenSpec integrations.
+The xref:reqstool-ai::index.adoc[reqstool-ai] plugin for Claude Code and GitHub Copilot CLI uses this server.
 
-== Starting the Server
+== Start the server
 
 === Installation
 
@@ -26,36 +24,53 @@ pip install reqstool
 
 [source,bash]
 ----
-reqstool mcp local -p /path/to/reqstool
+reqstool mcp local -p docs/reqstool
 ----
 
-The server starts and blocks, serving MCP requests over stdio. The project at the given path is
-loaded at startup and reloaded whenever its files change — see <<snapshot-freshness>>.
+The server starts and serves MCP requests over stdio until the client closes the connection. It
+loads the project at startup and reloads it when its files change. See <<snapshot-freshness>>.
 
 === Other sources
 
-All location types supported by the CLI are accepted:
+The server accepts every location type of the CLI. See xref:usage.adoc#locations[Locations].
 
 [source,bash]
 ----
-reqstool mcp git --url https://github.com/example/repo --path docs/reqstool
-reqstool mcp pypi --package my-lib --version 1.2.3
-reqstool mcp maven --group com.example --artifact my-lib --version 1.2.3
+reqstool mcp git -u https://github.com/reqstool/reqstool-demo -p docs/reqstool -r main
+reqstool mcp maven -u https://repo.maven.apache.org/maven2 --group_id com.example --artifact_id my-lib --version 1.2.3 --classifier reqstool
+reqstool mcp npm --package @my-org/my-lib-reqstool --version 1.2.3
+reqstool mcp pypi -u https://pypi.org/simple --package my-lib-reqstool --version 1.2.3
 ----
 
-=== Auto-detect (no source)
+=== Detect the dataset
 
-When called with no source argument, the server searches for a `.reqstool-ai.yaml` config file
-in the current working directory or any parent:
+When you give no location, the server looks for `.reqstool-ai.yaml` in the current directory and
+then in each parent directory, and reads the dataset path from it. See
+xref:configuration.adoc#reqstool-ai-yaml[.reqstool-ai.yaml].
 
 [source,bash]
 ----
 reqstool mcp
 ----
 
+=== Transports
+
+The default transport is stdio. For a server that listens on HTTP, put the transport options
+before the location:
+
+[source,bash]
+----
+reqstool mcp --transport streamable-http --host 127.0.0.1 --port 8000 local -p docs/reqstool
+----
+
+The streamable HTTP endpoint is `http://127.0.0.1:8000/mcp`. The values for `--transport` are
+`stdio`, `sse` and `streamable-http`. See xref:configuration.adoc#mcp-server-options[MCP server options].
+
 == Tools
 
-=== Listing Tools
+The server has 15 tools. Tools that return a list wrap it in an object: `{ "result": [ … ] }`. `get_requirement`, `get_svc`, `get_mvr`, `get_requirement_status` and `get_urn_details` report an unknown ID or URN as an error. `search` reports an unknown `urn` or `lifecycle_state` as an error. The `list_*` tools and `get_requirements_status` return an empty list for an unknown `urn` or `lifecycle_state`, so check the result when you type a filter by hand.
+
+=== List tools
 
 ==== `list_requirements`
 
@@ -79,7 +94,7 @@ Returns a lightweight list of all software verification cases.
 
 *Returns:* array of `{ id, title, lifecycle_state, verification }`
 
-where `verification` is one of `automated-test`, `manual-test`, `review`.
+where `verification` is one of `automated-test`, `manual-test`, `review`, `platform` or `other`.
 
 ==== `list_mvrs`
 
@@ -154,7 +169,7 @@ Returns all URNs in the project graph with metadata and file paths.
 
 *Returns:* array of `{ urn, variant, title, url, location: {type, uri}, file_paths }`
 
-=== Detail Tools
+=== Detail tools
 
 ==== `get_requirement`
 
@@ -201,7 +216,7 @@ Full details for a URN: metadata, file paths, and entity counts.
 
 *Returns:* `{ urn, variant, title, url, location, file_paths, counts: { requirements, svcs, mvrs, impl_annotations, test_annotations } }`
 
-=== Status Tools
+=== Status tools
 
 ==== `get_status`
 
@@ -209,8 +224,9 @@ Overall traceability status across all requirements — completion counts, test 
 
 *Parameters:* none
 
-*Returns:* status summary dict, plus a `snapshot` field describing the data it was computed
-from: `{ built_at, reload, tracked_files, warnings }`. See <<snapshot-freshness>>.
+*Returns:* `{ metadata, requirements, totals, snapshot }`. `requirements` maps each `urn:id` to its
+status. `totals` has the counts for requirements, SVCs and tests. `snapshot` describes the data
+the answer was computed from: `{ built_at, reload, tracked_files, warnings }`. See <<snapshot-freshness>>.
 
 ==== `refresh`
 
@@ -247,7 +263,22 @@ requirements without N+1 individual calls.
 
 *Returns:* array of `{ id, urn, lifecycle_state, completed, implementations, implementation_type, automated_tests, manual_tests }`
 
-== Example: Finding Incomplete Requirements
+=== Document tools
+
+==== `enrich_document`
+
+Adds the titles and details of the requirements, SVCs and MVRs that a document mentions. It is the
+tool form of xref:usage.adoc#enrich[`reqstool enrich`].
+
+*Parameters:*
+
+* `content` _(string, required)_ — the document text
+* `preset` _(string, required)_ — one of `openspec:spec`, `openspec:delta-spec`, `openspec:design`,
+  `openspec:proposal` or `openspec:tasks`
+
+*Returns:* `{ result }` with the enriched document text. An unknown preset is an error.
+
+== Example: find incomplete requirements
 
 The following client-side filter finds requirements that have started but are not yet done — they
 have an implementation and at least one passing automated test, but are still not `completed`
@@ -266,7 +297,7 @@ in_progress = [
 ----
 
 [[snapshot-freshness]]
-== Snapshot Freshness
+== Snapshot freshness
 
 An MCP server is typically spawned by an AI harness and left running for days, while builds
 regenerate `annotations.yml` and JUnit XML underneath it. The server therefore records which
@@ -287,9 +318,3 @@ Consequences worth knowing:
   reporting a project with no tests.
 * *Only local sources are watched.* Remote sources (git, maven, npm, pypi) are version-pinned
   downloads, so they are never treated as stale. Use `refresh` to reload those.
-
-== reqstool-ai
-
-https://github.com/reqstool/reqstool-ai[reqstool-ai] provides a marketplace of AI agents,
-prompts, and plugins built on the reqstool MCP server. This includes integrations with
-OpenSpec for requirement-driven API design and code generation workflows.

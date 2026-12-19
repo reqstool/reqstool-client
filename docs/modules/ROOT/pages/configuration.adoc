@@ -1,0 +1,110 @@
+= Configuration
+:description: Reference for the global options, the server options and the .reqstool-ai.yaml file of the reqstool client.
+
+The client has no configuration file of its own. You configure it with command line options, with environment variables in your YAML files, and with `.reqstool-ai.yaml` for the commands that run without a location. The dataset itself is configured in xref:reqstool::files-and-directories.adoc#reqstool_config[reqstool_config.yml].
+
+== Global options
+
+Put these before the command: `reqstool --log DEBUG status ...`.
+
+[cols="2,1,2,4"]
+|===
+| Option | Type | Default | Description
+
+| `--log LOG`
+| string
+| `WARNING`
+| The logging level: `FATAL`, `ERROR`, `WARNING`, `INFO` or `DEBUG`. The value is not case sensitive.
+
+| `-V`, `--version`
+| flag
+| none
+| Print the installed version and exit.
+|===
+
+[[mcp-server-options]]
+== MCP server options
+
+These options belong to `reqstool mcp` and go before the location. See xref:mcp.adoc[MCP server].
+
+[cols="2,1,2,4"]
+|===
+| Option | Type | Default | Description
+
+| `--transport`
+| string
+| `stdio`
+| `stdio`, `sse` or `streamable-http`.
+
+| `--host`
+| string
+| `127.0.0.1`
+| The host to listen on. Used by the HTTP transports only.
+
+| `--port`
+| integer
+| `8000`
+| The port to listen on. Used by the HTTP transports only.
+|===
+
+[[lsp-server-options]]
+== LSP server options
+
+These options belong to `reqstool lsp`. See xref:lsp.adoc[LSP server].
+
+[cols="2,1,2,4"]
+|===
+| Option | Type | Default | Description
+
+| `--stdio`
+| flag
+| on
+| Use the standard input and output as transport.
+
+| `--tcp`
+| flag
+| off
+| Listen on a TCP port instead of using the standard input and output.
+
+| `--host`
+| string
+| `127.0.0.1`
+| The host to listen on with `--tcp`.
+
+| `--port`
+| integer
+| `2087`
+| The port to listen on with `--tcp`.
+
+| `--log-file PATH`
+| string
+| none
+| Also write the server log to this file.
+|===
+
+[[reqstool-ai-yaml]]
+== .reqstool-ai.yaml
+
+`reqstool mcp` and `reqstool enrich` read the dataset from the directory named in `.reqstool-ai.yaml` when you give them no location. They look for the file in the current directory and then in each parent directory. The xref:reqstool-ai::index.adoc[reqstool-ai] plugin creates and uses the same file.
+
+[source,yaml]
+----
+system:
+  path: docs/reqstool
+----
+
+[cols="2,1,2,4"]
+|===
+| Key | Type | Default | Description
+
+| `system.path`
+| string
+| none (required)
+| The directory with `requirements.yml`. A relative path is relative to the directory of `.reqstool-ai.yaml`.
+|===
+
+The client reads only `system.path`. The other keys in the file belong to the plugin. See xref:reqstool-ai::configuration.adoc[reqstool-ai configuration].
+
+== Environment variables
+
+reqstool expands `+${VAR}+` in `requirements.yml`, `software_verification_cases.yml`, `manual_verification_results.yml`, `annotations.yml` and `reqstool_config.yml`. It does not expand it in `.reqstool-ai.yaml`: `system.path` is used as written. See xref:usage.adoc#env-var-interpolation[Environment variable interpolation].

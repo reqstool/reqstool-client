@@ -1,26 +1,33 @@
 = Installation
-:page-aliases: 0.4.7@ROOT:installation.adoc
+:description: Install the reqstool client with pipx or pip.
 
-== Prerequisites
+The client needs Python 3.13 or later.
 
-* Python 3.13 or later
+== Install with pipx
 
-== Install with pipx (recommended)
-
-https://pipx.pypa.io/[pipx] installs reqstool in an isolated environment and makes it available globally:
+https://pipx.pypa.io/[pipx] installs reqstool in an isolated environment and puts it on your path. This is the recommended way.
 
 [source,bash]
 ----
 pipx install reqstool
-reqstool -h  # confirm installation
+reqstool --version
 ----
 
 == Install with pip
 
-Alternatively, install with pip:
-
 [source,bash]
 ----
 pip install reqstool
-reqstool -h  # confirm installation
+reqstool --version
 ----
+
+The LSP server and the MCP server are part of the same package. You do not need extra dependencies.
+
+== Run in a container
+
+The image `ghcr.io/reqstool/reqstool` has the client installed. See xref:usage.adoc#docker[Use the Docker image].
+
+== Next steps
+
+* xref:usage.adoc[Usage]
+* xref:reqstool::getting-started.adoc[Getting started]
