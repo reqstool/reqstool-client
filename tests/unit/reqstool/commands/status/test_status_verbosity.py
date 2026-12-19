@@ -391,3 +391,40 @@ def test_verbosity_level_enum_values():
     assert VerbosityLevel.NORMAL.value == "normal"
     assert VerbosityLevel.VERBOSE.value == "verbose"
     assert VerbosityLevel.EXTRA_VERBOSE.value == "extra-verbose"
+
+
+# ---------------------------------------------------------------------------
+# Verbose table must not rely on colour alone (#545)
+# ---------------------------------------------------------------------------
+
+
+def _verbose_status(local_testdata_resources_rootdir_w_path) -> str:
+    result = StatusCommand(
+        location=LocalLocation(path=local_testdata_resources_rootdir_w_path("test_standard/baseline/ms-001")),
+        verbosity="verbose",
+    )
+    return result.result[0]
+
+
+def test_status_verbose_has_column_subheader(local_testdata_resources_rootdir_w_path):
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert status.count(" T  P  F  S  M") == 2
+
+
+def test_status_verbose_marks_complete_and_incomplete_without_colour(local_testdata_resources_rootdir_w_path):
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "✓ REQ_" in status
+    assert "✗ REQ_" in status
+
+
+def test_status_verbose_has_no_ansi_when_not_a_tty(local_testdata_resources_rootdir_w_path, monkeypatch):
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "\x1b[" not in status
+
+
+def test_status_verbose_has_no_ansi_with_no_color(local_testdata_resources_rootdir_w_path, monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "\x1b[3" not in status
