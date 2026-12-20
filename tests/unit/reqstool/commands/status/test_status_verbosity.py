@@ -23,8 +23,9 @@ def _make_status(
     manual_missing=0,
     auto_na=False,
     manual_na=False,
+    automated_tests=None,
 ) -> RequirementStatus:
-    auto = TestStats(
+    auto = automated_tests or TestStats(
         total=3,
         passed=3 - auto_failed - auto_missing,
         failed=auto_failed,
@@ -391,3 +392,67 @@ def test_verbosity_level_enum_values():
     assert VerbosityLevel.NORMAL.value == "normal"
     assert VerbosityLevel.VERBOSE.value == "verbose"
     assert VerbosityLevel.EXTRA_VERBOSE.value == "extra-verbose"
+
+
+# ---------------------------------------------------------------------------
+# Verbose table must not rely on colour alone (#545)
+# ---------------------------------------------------------------------------
+
+
+def _verbose_status(local_testdata_resources_rootdir_w_path) -> str:
+    result = StatusCommand(
+        location=LocalLocation(path=local_testdata_resources_rootdir_w_path("test_standard/baseline/ms-001")),
+        verbosity="verbose",
+    )
+    return result.result[0]
+
+
+def test_status_verbose_has_column_subheader(local_testdata_resources_rootdir_w_path):
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert status.count(" T  P  F  S  M") == 2
+
+
+def test_status_verbose_marks_complete_and_incomplete_without_colour(local_testdata_resources_rootdir_w_path):
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "✓ REQ_" in status
+    assert "✗ REQ_" in status
+
+
+def test_status_verbose_has_no_ansi_when_not_a_tty(local_testdata_resources_rootdir_w_path, monkeypatch):
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.setattr("rich.console.Console.is_terminal", property(lambda self: False))
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "\x1b[" not in status
+
+
+def test_status_verbose_has_no_ansi_with_no_color(local_testdata_resources_rootdir_w_path, monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    status = _verbose_status(local_testdata_resources_rootdir_w_path)
+    assert "\x1b[3" not in status and "\x1b[9" not in status
+
+
+def test_status_verbose_subheader_aligns_with_wide_counts(monkeypatch):
+    import re
+    from types import SimpleNamespace
+
+    from reqstool.common.models.urn_id import UrnId
+
+    from reqstool.commands.status.status import _status_verbose
+    from reqstool.services.statistics_service import TotalStats
+
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    wide = TestStats(total=1000, passed=999, failed=1, skipped=0, missing=0)
+    req = UrnId(urn="ms-001", id="REQ_1")
+    service = SimpleNamespace(
+        total_statistics=TotalStats(total_requirements=1),
+        requirement_statistics={req: _make_status(automated_tests=wide)},
+    )
+    lines = _status_verbose(service).splitlines()
+    header = lines[next(i for i, line in enumerate(lines) if "Automated Tests" in line) + 1]
+    row = next(line for line in lines if "REQ_1" in line)
+    h_cell, r_cell = header.split("│")[3], row.split("│")[3]
+    h_ends = [m.end() for m in re.finditer(r"\S+", h_cell)]
+    r_ends = [m.end() for m in re.finditer(r"\S+", r_cell)]
+    assert len(h_ends) == 5
+    assert r_ends == h_ends
