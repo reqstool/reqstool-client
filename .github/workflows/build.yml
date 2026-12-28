@@ -51,7 +51,7 @@ jobs:
         # renovate: datasource=pypi depName=check-jsonschema
         run: pip install check-jsonschema==0.40.0
       - name: Validate JSON Schemas
-        run: check-jsonschema --verbose --schemafile "https://json-schema.org/draft/2020-12/schema" src/reqstool/resources/schemas/*/*
+        run: check-jsonschema --verbose --check-metaschema src/reqstool/resources/schemas/*/*
       - name: Validate generated Pydantic models are up to date
         run: hatch run dev:codegen-check
 
